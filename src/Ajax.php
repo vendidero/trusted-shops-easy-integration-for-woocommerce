@@ -237,10 +237,14 @@ class Ajax {
 			wp_die( -1 );
 		}
 
+		/*
+		 * The JSON-LD cache is managed by the plugin and must never be overridden by the app,
+		 * which posts back the full settings object (including a stale json_ld value) on every save.
+		 */
 		$settings             = self::get_request_data();
 		$original_settings    = Package::get_settings();
 		$result               = true;
-		$settings_allowed     = array_merge( array( 'client_id', 'client_secret' ), array_keys( $original_settings ) );
+		$settings_allowed     = array_diff( array_merge( array( 'client_id', 'client_secret' ), array_keys( $original_settings ) ), array( 'json_ld' ) );
 		$needs_json_ld_update = array();
 
 		try {
