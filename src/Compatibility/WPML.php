@@ -39,19 +39,71 @@ class WPML implements Compatibility {
 
 		if ( 'main' === $sales_channel ) {
 			$wpml_lang = $sitepress->get_default_language();
-		} else {
-			$parts = explode( '-', $sales_channel );
-
-			if ( count( $parts ) > 1 && 'wpml' === $parts[0] && ! empty( $parts[1] ) ) {
-				$wpml_lang = $parts[1];
-			}
+		} elseif ( 'wpml-' === substr( $sales_channel, 0, 5 ) ) {
+			/**
+			 * Strip the prefix only to support language codes with a regional part, e.g. pt-br.
+			 */
+			$wpml_lang = substr( $sales_channel, 5 );
 		}
 
 		if ( ! empty( $wpml_lang ) ) {
-			$args['wpml_language'] = strtolower( $wpml_lang );
+			$wpml_lang = strtolower( $wpml_lang );
+
+			/**
+			 * The HPOS order query does not trigger the CPT query filter but supports meta queries natively.
+			 */
+			if ( self::is_hpos_enabled() ) {
+				if ( ! isset( $args['meta_query'] ) || ! is_array( $args['meta_query'] ) ) {
+					$args['meta_query'] = array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				}
+
+				$args['meta_query'][] = self::get_lang_meta_query( $wpml_lang ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			} else {
+				$args['wpml_language'] = $wpml_lang;
+			}
 		}
 
 		return $args;
+	}
+
+	protected static function is_hpos_enabled() {
+		if ( ! is_callable( array( '\Automattic\WooCommerce\Utilities\OrderUtil', 'custom_orders_table_usage_is_enabled' ) ) ) {
+			return false;
+		}
+
+		return \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+	}
+
+	/**
+	 * @param string $wpml_lang
+	 *
+	 * @return array
+	 */
+	protected static function get_lang_meta_query( $wpml_lang ) {
+		global $sitepress;
+
+		if ( $wpml_lang === $sitepress->get_default_language() ) {
+			return array(
+				'relation' => 'OR',
+				array(
+					'key'     => 'wpml_language',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => 'wpml_language',
+					'compare' => '=',
+					'value'   => esc_html( $wpml_lang ),
+				),
+			);
+		} else {
+			return array(
+				array(
+					'key'     => 'wpml_language',
+					'compare' => '=',
+					'value'   => esc_html( $wpml_lang ),
+				),
+			);
+		}
 	}
 
 	public static function unregister_lang_meta_query() {
@@ -63,31 +115,8 @@ class WPML implements Compatibility {
 	}
 
 	public static function wpml_lang_query( $query, $query_vars ) {
-		global $sitepress;
-
 		if ( isset( $query_vars['wpml_language'] ) && ! empty( $query_vars['wpml_language'] ) ) {
-			if ( $query_vars['wpml_language'] === $sitepress->get_default_language() ) {
-				$query['meta_query'][] = array(
-					'relation' => 'OR',
-					array(
-						'key'     => 'wpml_language',
-						'compare' => 'NOT EXISTS',
-					),
-					array(
-						'key'     => 'wpml_language',
-						'compare' => '=',
-						'value'   => esc_html( $query_vars['wpml_language'] ),
-					),
-				);
-			} else {
-				$query['meta_query'][] = array(
-					array(
-						'key'     => 'wpml_language',
-						'compare' => '=',
-						'value'   => esc_html( $query_vars['wpml_language'] ),
-					),
-				);
-			}
+			$query['meta_query'][] = self::get_lang_meta_query( $query_vars['wpml_language'] );
 		}
 
 		return $query;
@@ -145,6 +174,29 @@ class WPML implements Compatibility {
 		}
 	}
 
+	/**
+	 * The language data returned by SitePress::get_active_languages() does not contain the language's URL.
+	 *
+	 * @param array $language_data
+	 *
+	 * @return string
+	 */
+	protected static function get_language_url( $language_data ) {
+		global $sitepress;
+
+		$url = ! empty( $language_data['url'] ) ? $language_data['url'] : '';
+
+		if ( empty( $url ) && is_callable( array( $sitepress, 'language_url' ) ) ) {
+			$url = $sitepress->language_url( $language_data['code'] );
+		}
+
+		if ( empty( $url ) ) {
+			$url = apply_filters( 'wpml_permalink', home_url( '/' ), $language_data['code'], true );
+		}
+
+		return empty( $url ) ? get_bloginfo( 'url' ) : untrailingslashit( $url );
+	}
+
 	public static function register_sales_channels( $sales_channels ) {
 		global $sitepress;
 
@@ -170,7 +222,7 @@ class WPML implements Compatibility {
 				$sales_channels[ $sales_channel_id ] = array(
 					'id'     => $sales_channel_id,
 					'name'   => sprintf( '%1$s (%2$s)', html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES ), $language_data['native_name'] ),
-					'url'    => empty( $language_data['url'] ) ? get_bloginfo( 'url' ) : $language_data['url'],
+					'url'    => self::get_language_url( $language_data ),
 					'locale' => Package::get_ts_locale( $language_data['default_locale'] ),
 				);
 			}
