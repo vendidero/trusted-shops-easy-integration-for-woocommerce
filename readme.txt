@@ -5,7 +5,7 @@ Requires at least: 4.9
 Tested up to: 7.2
 WC requires at least: 3.9
 WC tested up to: 11.3
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 Requires PHP: 5.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -126,6 +126,10 @@ Please report security bugs found in the source code of the plugin through the [
 5. Screenshot 5
 
 == Changelog ==
+= 2.1.2 =
+* Fix: WPML - order export of a sales channel contained orders of every language when using HPOS
+* Fix: WPML - use the language-specific home URL for the sales channel of each language
+
 = 2.1.1 =
 * Fix: Saving settings within the app removed the cached product review rich snippets (JSON-LD)
 
