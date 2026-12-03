@@ -291,6 +291,9 @@ class Helper {
 						array(
 							'id' => 'wdg-loc-pn',
 						),
+						array(
+							'id' => 'wdg-loc-ccp',
+						),
 					),
 					'supports_estimated_delivery_date' => false,
 					'supports_trstd_login'             => (bool) apply_filters( 'ts_easy_integration_supports_trstd_login', true ),

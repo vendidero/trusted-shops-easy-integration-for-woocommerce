@@ -36,6 +36,24 @@ To render a widget, 2 templates exist:
 Templates may be overridden in a (child-) theme. Overriding the `templates/widgets/product-widget.php` template in your theme 
 by placing the original file in the following directory: `my-child-theme/woocommerce/widgets/product-widget.php`.
 
+### Checkout widgets
+
+Widgets assigned to the `Checkout confirmation` location (e.g. the Trusted Checkout widget) are placed right below the order submit button:
+
+* Classic (shortcode) checkout: via the `woocommerce_checkout_order_review` hook (priority 50). The hook name may be adjusted by using the `ts_easy_integration_hook_name` filter (location `checkout`).
+* Checkout block: attached after the `woocommerce/checkout-actions-block` inner block. Use the `ts_easy_integration_checkout_block_anchor` filter to choose another inner block and/or position, e.g. to place the widgets below the order summary:
+
+```php
+add_filter( 'ts_easy_integration_checkout_block_anchor', function( $anchor ) {
+    return array(
+        'block'    => 'woocommerce/checkout-order-summary-block',
+        'position' => 'after', // or before
+    );
+} );
+```
+
+The widgets are rendered via the `ts_easy_integration_checkout_widgets` hook.
+
 ### Trustcard
 
 The Trustcard is placed by using the `woocommerce_thankyou` hook. The template `templates/checkout/trustcard.php` contains the content.

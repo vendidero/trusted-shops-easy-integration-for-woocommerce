@@ -65,6 +65,7 @@ class BaseLayer {
                 allowsSendReviewInvitesForProduct: true,
                 allowsEditIntegrationCode: true,
                 allowsSupportWidgets: true,
+                allowsTrustedCheckoutWidget: true,
                 useVersionNumberOfConnector: '2.0',
                 allowsSupportStructuredMarkup: true,
                 allowsSupportTrstdLogin: !! this.params.supports_trstd_login,

@@ -7,6 +7,13 @@ defined( 'ABSPATH' ) || exit;
 class Hooks {
 
 	/**
+	 * The checkout widgets markup attached to the checkout block during the current request.
+	 *
+	 * @var string
+	 */
+	protected static $checkout_block_widgets = '';
+
+	/**
 	 * @return void
 	 */
 	public static function init() {
@@ -50,6 +57,19 @@ class Hooks {
 		add_action( 'ts_easy_integration_product_loop_inner_widgets', array( __CLASS__, 'product_loop_inner_widgets' ) );
 		add_action( 'ts_easy_integration_footer_widgets', array( __CLASS__, 'footer_widgets' ) );
 		add_action( 'ts_easy_integration_header_widgets', array( __CLASS__, 'header_widgets' ) );
+		add_action( 'ts_easy_integration_checkout_widgets', array( __CLASS__, 'checkout_widgets' ) );
+
+		/**
+		 * The Woo checkout block does not execute (PHP) template hooks. Attach the checkout widgets
+		 * to one of the inner blocks of the checkout instead, by default right after the place order button.
+		 */
+		add_filter( 'render_block', array( __CLASS__, 'register_checkout_block' ), 10, 2 );
+
+		/**
+		 * Germanized hides the Woo checkout actions block and inserts its own submit button (actions block)
+		 * after the checkout block has been rendered. Move the checkout widgets right after that button.
+		 */
+		add_filter( 'render_block_woocommerce/checkout', array( __CLASS__, 'maybe_move_checkout_block_widgets' ), 1000 );
 
 		add_action( 'wp_footer', array( __CLASS__, 'maybe_enqueue_widget_script' ), 0 );
 	}
@@ -97,6 +117,13 @@ class Hooks {
 		add_action( self::get_hook_name( 'woocommerce_after_main_content', 'homepage' ), array( __CLASS__, 'register_homepage' ), 5 );
 		add_action( self::get_hook_name( 'wp_footer', 'footer' ), array( __CLASS__, 'register_footer' ), 20 );
 		add_action( self::get_hook_name( 'wp_body_open', 'header' ), array( __CLASS__, 'register_header' ), 50 );
+
+		/**
+		 * Classic (shortcode) checkout: Output after the payment section including the place order button (priority 20).
+		 * This hook is not part of the fragments refreshed while updating the checkout
+		 * which prevents the widget from being re-rendered on every checkout update.
+		 */
+		add_action( self::get_hook_name( 'woocommerce_checkout_order_review', 'checkout' ), array( __CLASS__, 'register_checkout' ), 50 );
 	}
 
 	/**
@@ -147,6 +174,118 @@ class Hooks {
 		foreach ( Package::get_widgets_by_location( 'wdg-loc-hd' ) as $ts_widget ) {
 			self::render_single_widget( $ts_widget );
 		}
+	}
+
+	public static function checkout_widgets() {
+		foreach ( Package::get_widgets_by_location( 'wdg-loc-ccp' ) as $ts_widget ) {
+			self::render_single_widget( $ts_widget );
+		}
+	}
+
+	public static function register_checkout() {
+		if ( ! Package::get_widgets_by_location( 'wdg-loc-ccp' ) ) {
+			return;
+		}
+
+		echo '<div class="ts-easy-integration-checkout-widgets">';
+		do_action( 'ts_easy_integration_checkout_widgets' );
+		echo '</div>';
+	}
+
+	/**
+	 * The inner block of the Woo checkout block the checkout widgets are attached to,
+	 * including the position (before, after) relative to the block.
+	 *
+	 * @return array
+	 */
+	protected static function get_checkout_block_anchor() {
+		$anchor = wp_parse_args(
+			(array) apply_filters(
+				'ts_easy_integration_checkout_block_anchor',
+				array(
+					'block'    => 'woocommerce/checkout-actions-block',
+					'position' => 'after',
+				)
+			),
+			array(
+				'block'    => '',
+				'position' => 'after',
+			)
+		);
+
+		return $anchor;
+	}
+
+	/**
+	 * Attach the checkout widgets to the Woo checkout block.
+	 *
+	 * @param string $block_content
+	 * @param array  $block
+	 *
+	 * @return string
+	 */
+	public static function register_checkout_block( $block_content, $block ) {
+		if ( empty( $block['blockName'] ) || ! is_string( $block_content ) || 0 !== strpos( $block['blockName'], 'woocommerce/checkout-' ) ) {
+			return $block_content;
+		}
+
+		$anchor = self::get_checkout_block_anchor();
+
+		if ( $anchor['block'] !== $block['blockName'] || is_admin() || ! Package::get_widgets_by_location( 'wdg-loc-ccp' ) ) {
+			return $block_content;
+		}
+
+		ob_start();
+		do_action( 'ts_easy_integration_checkout_widgets' );
+		$html = ob_get_clean();
+
+		/**
+		 * The checkout block transforms its inner markup, including comments and whitespaces, into (React) elements.
+		 * Remove comments and whitespaces between tags to prevent them from being rendered as text.
+		 */
+		$html = preg_replace( '/<!--.*?-->/s', '', $html );
+		$html = trim( preg_replace( '/>\s+</', '><', $html ) );
+
+		if ( ! empty( $html ) ) {
+			$html                         = '<div class="ts-easy-integration-checkout-widgets">' . $html . '</div>';
+			self::$checkout_block_widgets = $html;
+			$block_content                = 'before' === $anchor['position'] ? $html . $block_content : $block_content . $html;
+		}
+
+		return $block_content;
+	}
+
+	/**
+	 * In case Germanized replaced the Woo checkout submit button with its own (placed within the order summary),
+	 * move the checkout widgets, attached to the (now hidden) Woo checkout actions block, right after the Germanized button.
+	 *
+	 * @param string $block_content
+	 *
+	 * @return string
+	 */
+	public static function maybe_move_checkout_block_widgets( $block_content ) {
+		$widgets = self::$checkout_block_widgets;
+		$anchor  = self::get_checkout_block_anchor();
+
+		if ( empty( $widgets ) || ! is_string( $block_content ) || 'woocommerce/checkout-actions-block' !== $anchor['block'] || false === strpos( $block_content, 'wc-gzd-checkout-has-custom-submit' ) || false === strpos( $block_content, $widgets ) ) {
+			return $block_content;
+		}
+
+		$gzd_submit_regex = '/<div class="wc-gzd-checkout-submit">.*?<div data-block-name="woocommerce\/checkout-actions-block"[^>]*><\/div>/s';
+		$content          = str_replace( $widgets, '', $block_content );
+
+		if ( ! preg_match( $gzd_submit_regex, $content ) ) {
+			return $block_content;
+		}
+
+		return preg_replace_callback(
+			$gzd_submit_regex,
+			function ( $matches ) use ( $widgets, $anchor ) {
+				return 'before' === $anchor['position'] ? str_replace( '<div data-block-name="woocommerce/checkout-actions-block"', $widgets . '<div data-block-name="woocommerce/checkout-actions-block"', $matches[0] ) : $matches[0] . $widgets;
+			},
+			$content,
+			1
+		);
 	}
 
 	protected static function is_shop_request() {
