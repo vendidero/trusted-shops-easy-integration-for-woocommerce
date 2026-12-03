@@ -5,7 +5,7 @@ Requires at least: 4.9
 Tested up to: 7.2
 WC requires at least: 3.9
 WC tested up to: 11.3
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 Requires PHP: 5.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
@@ -126,6 +126,9 @@ Please report security bugs found in the source code of the plugin through the [
 5. Screenshot 5
 
 == Changelog ==
+= 2.1.1 =
+* Fix: Saving settings within the app removed the cached product review rich snippets (JSON-LD)
+
 = 2.1.0 =
 * New: #trstd login support - automatically placed within your (block theme) header, available as a block and via the `[ts_trstd_login]` shortcode
 * New: Product review rich snippets (JSON-LD) - periodically synced from Trusted Shops and embedded within your shop
