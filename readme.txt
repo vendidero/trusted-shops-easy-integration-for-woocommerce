@@ -126,6 +126,9 @@ Please report security bugs found in the source code of the plugin through the [
 5. Screenshot 5
 
 == Changelog ==
+= 2.2.0 =
+* New: Trusted Checkout widget (Buyer Protection) support - placed below the order submit button within the checkout (classic and block-based)
+
 = 2.1.2 =
 * Fix: WPML - order export of a sales channel contained orders of every language when using HPOS
 * Fix: WPML - use the language-specific home URL for the sales channel of each language
