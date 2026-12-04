@@ -52,6 +52,8 @@ add_filter( 'ts_easy_integration_checkout_block_anchor', function( $anchor ) {
 } );
 ```
 
+In case Germanized replaces the checkout block submit button with its own button (placed within the order summary), the widgets are moved right after the Germanized button. This only applies to the default anchor.
+
 The widgets are rendered via the `ts_easy_integration_checkout_widgets` hook.
 
 ### Trustcard
