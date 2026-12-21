@@ -73,6 +73,7 @@ copy_dest_files() {
     --exclude=phpcs.ruleset.xml \
     --exclude=docker-compose.yml \
     --exclude=webpack.config.js \
+    --exclude=eslint.config.mjs \
     --exclude=phpunit.xml \
     --exclude=phpunit.xml.dist \
     --exclude=README.md \

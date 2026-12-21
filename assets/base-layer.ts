@@ -493,7 +493,7 @@ class BaseLayer {
     }
 
     private getAjaxUrl( action:string, security = '' ): string {
-        const nonce = action + '_nonce' in this.params ? this.params[ action + '_nonce' ] : security;
+        const nonce = action + '_nonce' in this.params ? this.params[ ( action + '_nonce' ) as keyof Params ] : security;
         action      = 'ts_easy_integration_' + action;
 
         return this.params.ajax_url + '?action=' + action + '&security=' + nonce;
