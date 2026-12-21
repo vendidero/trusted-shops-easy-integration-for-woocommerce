@@ -171,7 +171,7 @@ the GitHub release is created first, the wordpress.org deployment is triggered s
 
 #### 1. Prepare the version
 
-Bump the version in the following files (`bin/bump-version.sh -v {version}` updates the plugin header, `package.json` and `src/Package.php` for you):
+Bump the version in the following files (`bin/bump-version.sh -v {version}` updates the plugin header, `package.json` and `src/Package.php` for you, the version is used exactly as passed, e.g. `2.2.0-beta` or `2.2.0` to finalize a pre-release):
 
 1. `trusted-shops-easy-integration-for-woocommerce.php`
 2. `src/Package.php`

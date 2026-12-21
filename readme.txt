@@ -128,8 +128,9 @@ Please report security bugs found in the source code of the plugin through the [
 == Changelog ==
 = 2.2.0 =
 * New: Trusted Checkout widget (Buyer Protection) support - placed below the order submit button within the checkout (classic and block-based)
-
-= 2.1.2 =
+* New: Filter `ts_easy_integration_checkout_block_anchor` to adjust the placement of checkout widgets within the checkout block
+* Improvement: Germanized compatibility - place checkout widgets right after the Germanized checkout block submit button
+* Improvement: Safer auto-insert of the encryption key into wp-config.php - validate the new file contents before writing, keep line endings and restore the file in case writing failed
 * Fix: WPML - order export of a sales channel contained orders of every language when using HPOS
 * Fix: WPML - use the language-specific home URL for the sales channel of each language
 
