@@ -4,7 +4,7 @@ Tags: trusted shops, woocommerce, badge, trust, business ratings
 Requires at least: 4.9
 Tested up to: 7.2
 WC requires at least: 3.9
-WC tested up to: 11.3
+WC tested up to: 11.4
 Stable tag: 2.2.0
 Requires PHP: 5.6
 License: GPLv3
